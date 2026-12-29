@@ -20,6 +20,8 @@ IMPERVA_API_KEY = os.environ.get('IMPERVA_API_KEY')
 IMPERVA_ACC_ID = os.environ.get('IMPERVA_ACC_ID')
 SLACK_BOT_TOKEN = os.environ.get('SLACK_BOT_TOKEN')
 BASE_IMPERVA_URL = 'https://my.imperva.com'
+# (connect, read) in seconds. Without it a silent connection blocks the watch loop forever
+REQUEST_TIMEOUT = (5, 30)
 
 # /api/v1/infra/stats only returns series for traffic types that had traffic, labelled by
 # `trafficType` (lowercase). Types overlap (e.g. SYN is part of TCP), so TOTAL is queried separately.
@@ -48,7 +50,8 @@ def make_imperva_request(endpoint: str, method: str, data={}, params={}) -> dict
             url=endpoint,
             data=data,
             headers=headers,
-            params=params
+            params=params,
+            timeout=REQUEST_TIMEOUT
         )
         response.raise_for_status()
 
@@ -254,7 +257,8 @@ def slack_notify(notification, slack_room, slack_team):
         response = requests.post('https://slack.com/api/chat.postMessage',
                                  headers={'Content-type': 'application/json',
                                           'Authorization': f'Bearer {SLACK_BOT_TOKEN}'},
-                                 json={'channel': f'#{slack_room}', 'text': notification})
+                                 json={'channel': f'#{slack_room}', 'text': notification},
+                                 timeout=REQUEST_TIMEOUT)
         if response.ok and response.json().get('ok'):
             LOG.info(f'Notified #{slack_room}')
         else:
